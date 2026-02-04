@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Police System V.7 - Case Tracker</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@200;300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        :root { --primary-purple: #9b51e0; --bg-body: #f4f7fe; --card-radius: 20px; }
+        body { background-color: var(--bg-body); font-family: 'Kanit', sans-serif; }
+        .card-main { background: white; border-radius: var(--card-radius); border: none; box-shadow: 0 10px 30px rgba(0,0,0,0.05); padding: 30px; }
+        .header-section { background: linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%); border-radius: var(--card-radius); padding: 30px; margin-bottom: 25px; color: #6a1b9a; }
+        .nav-pills .nav-link { color: #666; border-radius: 12px; margin-right: 10px; cursor: pointer; }
+        .nav-pills .nav-link.active { background-color: var(--primary-purple); color: white; }
+        .btn-type { flex: 1; padding: 12px; border-radius: 12px; border: 1px solid #eee; background: white; cursor: pointer; text-align: center; }
+        .btn-type.active[data-type="black"] { background: black; color: white; }
+        .btn-type.active[data-type="red"] { background: #ff4757; color: white; }
+        .hidden { display: none !important; }
+        .stat-card { background: var(--bg-body); border-radius: 15px; padding: 15px; border: 1px solid #eee; transition: 0.3s; }
+        .stat-card:hover { border-color: var(--primary-purple); }
+    </style>
+</head>
+<body>
+
+    <div id="login-page" class="container d-flex justify-content-center align-items-center vh-100">
+        <div class="card card-main" style="width: 400px;">
+            <div class="text-center mb-4"><i class="fas fa-shield-alt fa-3x text-primary"></i><h4 class="fw-bold mt-2">Police System V.7</h4></div>
+            <input type="email" id="login-email" class="form-control mb-3 p-3 rounded-4" placeholder="ระบุอีเมลเจ้าหน้าที่">
+            <button class="btn btn-primary w-100 py-3 rounded-pill" onclick="handleLogin()">เข้าสู่ระบบ</button>
+            <hr>
+            <div class="text-center"><small class="text-muted" onclick="adminQuickLogin()" style="cursor:pointer">Admin Login (0617853829)</small></div>
+        </div>
+    </div>
+
+    <div id="main-app" class="container py-4 hidden">
+        <div class="header-section d-flex justify-content-between align-items-center">
+            <div><h2 class="fw-bold m-0">ระบบบันทึกคดี</h2><p class="m-0">เช็คสถิติและจัดการข้อมูล</p></div>
+            <button class="btn btn-light rounded-pill" onclick="location.reload()">ออกจากระบบ</button>
+        </div>
+
+        <ul class="nav nav-pills mb-4">
+            <li class="nav-item"><a class="nav-link active" onclick="switchTab('tab-case')">ส่งคดี</a></li>
+            <li class="nav-item"><a class="nav-link" onclick="switchTab('tab-money')">เงินกองกลาง</a></li>
+            <li id="admin-menu" class="nav-item hidden"><a class="nav-link text-danger" onclick="switchTab('tab-admin')">Admin & สถิติ</a></li>
+        </ul>
+
+        <div id="tab-case" class="tab-content">
+            <div class="row">
+                <div class="col-lg-7">
+                    <div class="card-main mb-4">
+                        <h5 class="fw-bold mb-4 text-primary">บันทึกคดีใหม่</h5>
+                        <div class="mb-4">
+                            <label class="small fw-bold">ผู้บันทึก: <span id="display-name" class="text-purple">-</span></label>
+                        </div>
+                        <div class="mb-4">
+                            <label class="small fw-bold">ประเภทคดี</label>
+                            <div class="d-flex gap-2">
+                                <div class="btn-type active" data-type="black" onclick="setType('black')">คดีดำ</div>
+                                <div class="btn-type" data-type="red" onclick="setType('red')">คดีแดง</div>
+                            </div>
+                        </div>
+                        <textarea id="case-note" class="form-control rounded-4" rows="4" placeholder="รายละเอียดคดี..."></textarea>
+                    </div>
+                </div>
+                <div class="col-lg-5">
+                    <div class="card-main">
+                        <div id="upload-area" class="text-center p-5 border rounded-4 bg-light" style="cursor:pointer" onclick="document.getElementById('file-input').click()">
+                            <i class="fas fa-camera fa-2x mb-2"></i><br>คลิกหรือวางรูป (Ctrl+V)
+                            <img id="preview-img" class="img-fluid rounded mt-2 hidden">
+                        </div>
+                        <input type="file" id="file-input" hidden onchange="handleFile(this.files)">
+                        <button class="btn btn-primary w-100 mt-3 py-3 rounded-4" onclick="submitCase()">ส่งข้อมูลคดี</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab-money" class="tab-content hidden">
+            <div class="card-main mx-auto" style="max-width: 500px;">
+                <h5 class="fw-bold mb-3">เงินกองกลาง</h5>
+                <select id="money-type" class="form-select mb-3"><option value="ฝากเงิน">ฝาก</option><option value="เบิกเงิน">เบิก</option></select>
+                <input type="number" id="money-amount" class="form-control mb-3" placeholder="จำนวนเงิน">
+                <button class="btn btn-success w-100" onclick="submitMoney()">ยืนยัน</button>
+            </div>
+        </div>
+
+        <div id="tab-admin" class="tab-content hidden">
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="card-main mb-4">
+                        <h6 class="fw-bold text-primary"><i class="fas fa-search"></i> ค้นหาสถิติเจ้าหน้าที่</h6>
+                        <input type="text" id="stat-search" class="form-control mb-3" placeholder="พิมพ์ชื่อเจ้าหน้าที่..." onkeyup="searchStats()">
+                        <div id="stat-result" class="mt-3">
+                            <p class="text-muted small">ระบุชื่อเพื่อดูจำนวนคดีสะสม</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-8">
+                    <div class="card-main">
+                        <h6 class="fw-bold">ตั้งค่า Webhooks & สมาชิก</h6>
+                        <input type="text" id="wh-case" class="form-control mb-2" placeholder="Webhook คดี">
+                        <button class="btn btn-dark btn-sm w-100 mb-4" onclick="saveAdmin()">บันทึกการตั้งค่า</button>
+                        
+                        <div class="input-group mb-2">
+                            <input type="text" id="adm-name" class="form-control" placeholder="ชื่อ">
+                            <input type="email" id="adm-mail" class="form-control" placeholder="อีเมล">
+                            <button class="btn btn-success" onclick="addUser()">เพิ่ม</button>
+                        </div>
+                        <div id="user-list" class="small"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data
+        let users = JSON.parse(localStorage.getItem('users')) || [{email:'test11@gmail.com', name:'test11'}];
+        let caseStats = JSON.parse(localStorage.getItem('caseStats')) || {}; // { "ชื่อ": จำนวน }
+        let webhooks = JSON.parse(localStorage.getItem('webhooks')) || {case:''};
+        let currentUser = null; let currentImage = null; let caseType = 'black';
+
+        // Auth
+        function handleLogin() {
+            const mail = document.getElementById('login-email').value.trim().toLowerCase();
+            const user = users.find(u => u.email.toLowerCase() === mail);
+            if(user) { loginOk(user); } else { Swal.fire('Error','ไม่พบข้อมูล','error'); }
+        }
+        function adminQuickLogin() { if(prompt("Pass:") === '0617853829') loginOk({name:'Admin', role:'admin'}); }
+        function loginOk(user) {
+            currentUser = user;
+            document.getElementById('login-page').classList.add('hidden');
+            document.getElementById('main-app').classList.remove('hidden');
+            document.getElementById('display-name').innerText = user.name;
+            if(user.role === 'admin') document.getElementById('admin-menu').classList.remove('hidden');
+        }
+
+        function switchTab(id) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.add('hidden'));
+            document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+            document.getElementById(id).classList.remove('hidden');
+            event.currentTarget.classList.add('active');
+            if(id === 'tab-admin') renderUsers();
+        }
+
+        // Case Handling
+        function setType(t) { caseType = t; document.querySelectorAll('.btn-type').forEach(b => b.classList.remove('active')); event.currentTarget.classList.add('active'); }
+        window.addEventListener('paste', e => { 
+            const item = e.clipboardData.items[0]; 
+            if(item && item.type.indexOf('image') !== -1) handleFile([item.getAsFile()]); 
+        });
+        function handleFile(files) {
+            if(files[0]) {
+                currentImage = files[0];
+                const r = new FileReader();
+                r.onload = e => { document.getElementById('preview-img').src = e.target.result; document.getElementById('preview-img').classList.remove('hidden'); };
+                r.readAsDataURL(currentImage);
+            }
+        }
+
+        // Logic ส่งคดี + เพิ่มสถิติ
+        async function submitCase() {
+            if(!currentImage) return Swal.fire('เตือน','กรุณาใส่รูป','warning');
+            
+            // 1. เพิ่มตัวเลขในสถิติ
+            const name = currentUser.name;
+            caseStats[name] = (caseStats[name] || 0) + 1;
+            localStorage.setItem('caseStats', JSON.stringify(caseStats));
+
+            // 2. ส่ง Discord
+            const payload = {
+                embeds: [{
+                    title: `📂 คดีใหม่: ${caseType.toUpperCase()}`,
+                    fields: [
+                        {name:"👮 เจ้าหน้าที่", value: name, inline:true},
+                        {name:"📊 เคสรวมของคนนี้", value: `${caseStats[name]} เคส`, inline:true},
+                        {name:"📝 หมายเหตุ", value: document.getElementById('case-note').value || "-"}
+                    ],
+                    color: caseType === 'black' ? 0 : 16729186
+                }]
+            };
+
+            const fd = new FormData();
+            fd.append('payload_json', JSON.stringify(payload));
+            fd.append('file', currentImage);
+
+            Swal.fire({title:'กำลังส่ง...', didOpen:()=>Swal.showLoading()});
+            await fetch(webhooks.case, {method:'POST', body:fd});
+            Swal.fire('สำเร็จ', `บันทึกคดีที่ ${caseStats[name]} แล้ว`, 'success').then(()=>location.reload());
+        }
+
+        // ระบบค้นหาสถิติ
+        function searchStats() {
+            const query = document.getElementById('stat-search').value.toLowerCase();
+            const resDiv = document.getElementById('stat-result');
+            if(!query) { resDiv.innerHTML = ""; return; }
+
+            // กรองรายชื่อที่มีในระบบสถิติ
+            const matches = Object.keys(caseStats).filter(name => name.toLowerCase().includes(query));
+            
+            if(matches.length > 0) {
+                resDiv.innerHTML = matches.map(name => `
+                    <div class="stat-card mb-2">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="fw-bold">${name}</span>
+                            <span class="badge bg-primary rounded-pill">${caseStats[name]} เคส</span>
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                resDiv.innerHTML = "<p class='text-danger small'>ไม่พบข้อมูลการส่งคดีของชื่อนี้</p>";
+            }
+        }
+
+        // Admin
+        function renderUsers() {
+            document.getElementById('user-list').innerHTML = users.map((u,i)=>`
+                <div class="border-bottom py-1 d-flex justify-content-between">
+                    <span>${u.name} (${u.email})</span>
+                    <i class="fas fa-trash text-danger" onclick="delUser(${i})"></i>
+                </div>
+            `).join('');
+            document.getElementById('wh-case').value = webhooks.case;
+        }
+        function addUser() {
+            const n = document.getElementById('adm-name').value;
+            const m = document.getElementById('adm-mail').value;
+            if(n && m) { users.push({name:n, email:m}); localStorage.setItem('users', JSON.stringify(users)); renderUsers(); }
+        }
+        function saveAdmin() {
+            webhooks.case = document.getElementById('wh-case').value;
+            localStorage.setItem('webhooks', JSON.stringify(webhooks));
+            Swal.fire('บันทึกแล้ว','','success');
+        }
+    </script>
+</body>
+</html>
